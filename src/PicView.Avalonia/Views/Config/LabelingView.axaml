@@ -20,17 +20,6 @@
 				Text="Labeling" />
 		</StackPanel>
 
-		<!--  Auto-advance after labeling  -->
-		<Border Classes="searchBorder">
-			<customControls:TextToggleButton
-				x:Name="AutoAdvanceToggleButton"
-				Classes="altHover settingsToggleButton"
-				IsChecked="{CompiledBinding SettingsViewModel.IsAutoAdvancingAfterLabel.Value,
-											Mode=TwoWay}"
-				Text="Move to next image after applying a label"
-				ToolTip.Tip="When enabled, applying a label automatically advances to the next image in the folder." />
-		</Border>
-
 		<!--  Store original filename in metadata  -->
 		<Border Classes="searchBorder">
 			<customControls:TextToggleButton

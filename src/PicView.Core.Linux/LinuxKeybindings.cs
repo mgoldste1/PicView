@@ -42,7 +42,7 @@ public static class LinuxKeybindings
                                                 "F1": "AboutWindow",
                                                 "F3": "OpenInExplorer",
                                                 "Alt+S": "SettingsWindow",
-                                                "F5": "Slideshow",
+                                                "F5": "ForceRefresh",
                                                 "Ctrl+F": "Fullscreen",
                                                 "F11": "Fullscreen",
                                                 "B": "ChangeBackground",

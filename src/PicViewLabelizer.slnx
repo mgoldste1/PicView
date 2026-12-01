@@ -11,4 +11,7 @@
   <Project Path="PicView.Core/PicView.Core.csproj">
     <Platform Project="x64" />
   </Project>
+  <Project Path="PicView.Labelizer.Tests/PicView.Labelizer.Tests.csproj">
+    <Platform Project="x64" />
+  </Project>
 </Solution>

@@ -34,7 +34,7 @@ Key projects:
 ## Labeling subsystem (Labelizer fork)
 
 - **Core logic**: `PicView.Avalonia/FileSystem/LabelHelper.cs` implements apply/clear/rename plus filename-append and subfolder label modes, template tokens (`{FILENAME}`, `{LABEL}`, `{CATEGORY}`, also `${...}` form), original-name EXIF storage, non-overwrite safeguards, and optional auto-advance.
-- **Config**: `LabelSettings` in `PicView.Core/Config/AppSettings.cs` (`AutoAdvanceAfterLabel`, `RelabelPolicy`, `LabelSeparator`, `StoreOriginalInMetadata`, `Mode`); defaulted/backfilled in `SettingsManager`.
+(`RelabelPolicy`,
 - **Keybindings as label source of truth**: labels are stored as dynamic action names (`Label:<name>`) in `KeybindingManager.CustomShortcuts` (`Dictionary<KeyGesture, string>`). `FunctionsMapper.GetDynamicFunction` dispatches them. Subfolder detection keys off actual configured label categories (not path shape). Persist edits via `KeybindingManager.UpdateKeyBindingsFile()`.
 - **Settings UI**: `Views/Config/LabelingView.axaml(.cs)` (inline category editor) wired through `SettingsViewModel` (`SettingsCategory.Labeling`) and registered in `Views/Main/SettingsView.axaml`.
 - **Config persistence**: config lives in roaming AppData (`%APPDATA%\PicView\Config\...` via `ConfigFile.ConfigFolder`). Ensure target directories exist before writing, and don't let startup logic reset saved keybindings to defaults.

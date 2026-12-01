@@ -31,6 +31,13 @@ public interface IImageIterator : IDisposable
     void SetCurrentIndex(int index);
 
     /// <summary>
+    /// Removes a file that has left the folder (moved or deleted) from the list and shows the
+    /// image that now occupies its position, i.e. the next image (or the new last image).
+    /// </summary>
+    /// <returns>True if the file was found and removed.</returns>
+    ValueTask<bool> RemoveFileAndShowNextAsync(string path, CancellationTokenSource ct);
+
+    /// <summary>
     /// Initializes the iterator with a new list of files and a starting position.
     /// </summary>
     void Initialize(IReadOnlyList<FileInfo> files, int initialIndex = 0);

@@ -774,10 +774,10 @@ public class FunctionsMapper(MainWindowViewModel vm, MainWindow mainWindow) : IF
             var moved = DeleteManager.MoveImageToDeletedFolderAndRecord(filePath);
             if (moved)
             {
-                // The current file was just moved out of the folder, so advance to the next
-                // image. The FileWatcherService reconciles the removed file from the list,
-                // mirroring how subfolder-move labeling advances.
-                await vm.WindowTabs.NavigateDirectionalAsync(false, NavigateTo.Next).ConfigureAwait(false);
+                // The current file was just moved out of the folder: remove it from the list and
+                // show the image that now occupies its position (the next image).
+                var tab = vm.WindowTabs.ActiveTab.CurrentValue;
+                await tab.ImageIterator.RemoveFileAndShowNextAsync(filePath, tab.GetTabCancellation()).ConfigureAwait(false);
                 TooltipHelper.ShowTooltipMessage("Moved to deleted folder" + Environment.NewLine +
                     System.IO.Path.GetFileName(filePath));
             }

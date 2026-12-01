@@ -87,12 +87,6 @@ public class SettingsViewModel : IDisposable
 
         // Labeling Properties
         Settings.Labeling ??= new LabelSettings();
-        Observable.EveryValueChanged(this, x => x.IsAutoAdvancingAfterLabel.CurrentValue)
-            .SubscribeAwait(async (x, _) =>
-            {
-                Settings.Labeling.AutoAdvanceAfterLabel = x;
-                await SaveSettingsAsync();
-            }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(IsAutoAdvancingAfterLabel))).AddTo(ref _disposables);
         Observable.EveryValueChanged(this, x => x.IsStoringOriginalInMetadata.CurrentValue)
             .SubscribeAwait(async (x, _) =>
             {
@@ -226,9 +220,6 @@ public class SettingsViewModel : IDisposable
     // General
     public BindableReactiveProperty<bool> OpenLastFile { get; } = new(Settings.StartUp.OpenLastFile);
     public BindableReactiveProperty<int> StartUpIndex { get; } = new(Settings.StartUp.OpenLastFile ? 1 : 0);
-    
-    public BindableReactiveProperty<bool> IsNavigatingBackwardsWhenDeleting { get; } = new(Settings.Navigation.IsNavigatingBackwardsWhenDeleting);
-    public BindableReactiveProperty<int> DeletionIndex { get; } = new(Settings.Navigation.IsNavigatingBackwardsWhenDeleting ? 1 : 0);
 
     // Appearance
     public BindableReactiveProperty<int> ThemeIndex { get; } = new(Settings.Theme.GlassTheme ? 2 : Settings.Theme.Dark ? 0 : 1);
@@ -266,9 +257,6 @@ public class SettingsViewModel : IDisposable
     public BindableReactiveProperty<bool> IsShowingFullPathInTitleBar { get; } = new(Settings.UIProperties.ShowFullPathInTitleBar);
 
     // Labeling
-    public BindableReactiveProperty<bool> IsAutoAdvancingAfterLabel { get; } =
-        new((Settings.Labeling ?? new LabelSettings()).AutoAdvanceAfterLabel);
-
     public BindableReactiveProperty<bool> IsStoringOriginalInMetadata { get; } =
         new((Settings.Labeling ?? new LabelSettings()).StoreOriginalInMetadata);
 
@@ -378,8 +366,6 @@ public class SettingsViewModel : IDisposable
             SelectedCategory,
             OpenLastFile,
             StartUpIndex,
-            IsNavigatingBackwardsWhenDeleting,
-            DeletionIndex,
             ThemeIndex,
             ColorThemeIndex,
             BackgroundChoice,
@@ -492,15 +478,7 @@ public class SettingsViewModel : IDisposable
                  await SaveSettingsAsync();
              }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
              .AddTo(ref _disposables);
-             
-        Observable.EveryValueChanged(this, x => x.DeletionIndex.CurrentValue)
-             .SubscribeAwait(async (x, _) => {
-                 IsNavigatingBackwardsWhenDeleting.Value = x == 1;
-                 Settings.Navigation.IsNavigatingBackwardsWhenDeleting = x == 1;
-                 await SaveSettingsAsync();
-             }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
-             .AddTo(ref _disposables);
-        
+
         // Appearance
         Observable.EveryValueChanged(this, x => x.ThemeIndex.CurrentValue)
             .SubscribeAwait(async (x, _) =>

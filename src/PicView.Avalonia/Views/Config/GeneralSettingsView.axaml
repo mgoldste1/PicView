@@ -97,30 +97,5 @@
                 Text="{CompiledBinding Translation.ShowFullPathInTitleBar.Value,
                                        Mode=OneWay}" />
         </Border>
-
-        <Border ui:SearchProperties.Keywords="{CompiledBinding SettingsViewModel.SearchData.WhenDeletingFileSearchTags}" Classes="searchBorder">
-            <StackPanel>
-                <TextBlock
-                    Margin="0,20,0,10"
-                    Classes="txt bold"
-                    Text="{CompiledBinding Translation.WhenDeletingAFile.Value,
-                                           Mode=OneWay}" />
-                <ComboBox
-                    x:Name="DeletingFileBox"
-                    Width="300"
-                    Margin="0,6,0,10"
-                    Padding="5,7,0,7"
-                    Background="{DynamicResource SecondaryBackgroundColor}"
-                    BorderBrush="{DynamicResource MainBorderColor}"
-                    BorderThickness="1"
-                    FontFamily="/Assets/Fonts/Roboto-Medium.ttf#Roboto"
-                    Foreground="{DynamicResource MainTextColor}"
-                    SelectedIndex="{CompiledBinding SettingsViewModel.DeletionIndex.Value,
-                                                    Mode=TwoWay}">
-                    <ComboBoxItem Content="{CompiledBinding Translation.NavigateForwards.Value, Mode=OneWay}" Foreground="{DynamicResource MainTextColor}" />
-                    <ComboBoxItem Content="{CompiledBinding Translation.NavigateBackwards.Value, Mode=OneWay}" Foreground="{DynamicResource MainTextColor}" />
-                </ComboBox>
-            </StackPanel>
-        </Border>
     </StackPanel>
 </UserControl>

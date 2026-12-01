@@ -297,6 +297,54 @@ public class ImageIterator(IImageCache cache, IThumbnailCache thumbCache, IThumb
         UpdateNavigationProperties();
     }
 
+    public async ValueTask<bool> RemoveFileAndShowNextAsync(string path, CancellationTokenSource ct)
+    {
+        if (Files is not List<FileInfo> files)
+        {
+            return false;
+        }
+
+        var removeIndex = files.FindIndex(x =>
+            x.FullName.Equals(path, StringComparison.OrdinalIgnoreCase));
+        if (removeIndex < 0)
+        {
+            return false;
+        }
+
+        files.RemoveAt(removeIndex);
+        _thumbCache.Remove(path);
+
+        var galleryItems = _tab.Gallery.GalleryItems;
+        for (var i = 0; i < galleryItems.Count; i++)
+        {
+            if (galleryItems[i].FileInfo?.FullName.Equals(path, StringComparison.OrdinalIgnoreCase) ?? false)
+            {
+                galleryItems.RemoveAt(i);
+                break;
+            }
+        }
+
+        Cache.Resynchronize(_tab.Id, files);
+
+        if (files.Count == 0)
+        {
+            CurrentIndex = -1;
+            UpdateNavigationProperties();
+            if (_tab.ParentWindowContext is not null)
+            {
+                await _tab.ParentWindowContext.Mapper.ShowStartUpMenu();
+            }
+            return true;
+        }
+
+        // The next image has shifted into the removed file's position.
+        var targetIndex = Math.Clamp(removeIndex, 0, files.Count - 1);
+        IsReversed = false;
+        await IterateToIndexAsync(targetIndex, ct).ConfigureAwait(false);
+        UpdateNavigationProperties();
+        return true;
+    }
+
     public async ValueTask ReloadAsync(bool clearCache = true)
     {
         if (clearCache)

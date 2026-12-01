@@ -60,7 +60,7 @@ public static class LabelHelper
         }
 
         var settings = SettingsManager.Settings?.Labeling ?? new LabelSettings();
-        var fileInfo = tab.FileInfo.CurrentValue;
+        var fileInfo = ResolveCurrentFile(tab);
         var oldPath = fileInfo.FullName;
         var directory = fileInfo.DirectoryName;
         var originalName = fileInfo.Name;
@@ -179,13 +179,10 @@ public static class LabelHelper
         // Toggle-off: same label pressed again
         if (string.Equals(currentLabel, label, StringComparison.OrdinalIgnoreCase))
         {
-            // Keep the label in place and advance if configured
+            // Keep the label in place and advance
             if (settings.SameLabelPolicy == SameLabelPolicy.KeepAndAdvance)
             {
-                if (settings.AutoAdvanceAfterLabel)
-                {
-                    await vm.WindowTabs.NavigateDirectionalAsync(false, NavigateTo.Next).ConfigureAwait(false);
-                }
+                await vm.WindowTabs.NavigateDirectionalAsync(false, NavigateTo.Next).ConfigureAwait(false);
                 return;
             }
 
@@ -242,11 +239,8 @@ public static class LabelHelper
         await PerformRenameAsync(tab, oldPath, targetPath, vm);
         TooltipHelper.ShowTooltipMessage($"Label: {label}");
 
-        // Advance if configured
-        if (settings.AutoAdvanceAfterLabel)
-        {
-            await vm.WindowTabs.NavigateDirectionalAsync(false, NavigateTo.Next).ConfigureAwait(false);
-        }
+        // Advance to the next image
+        await vm.WindowTabs.NavigateDirectionalAsync(false, NavigateTo.Next).ConfigureAwait(false);
     }
 
     #endregion
@@ -262,13 +256,10 @@ public static class LabelHelper
         // Toggle-off: if the file is already in a folder named after the label
         if (string.Equals(currentFolderName, label, StringComparison.OrdinalIgnoreCase))
         {
-            // Keep the file in its label folder and advance if configured
+            // Keep the file in its label folder and advance
             if (settings.SameLabelPolicy == SameLabelPolicy.KeepAndAdvance)
             {
-                if (settings.AutoAdvanceAfterLabel)
-                {
-                    await vm.WindowTabs.NavigateDirectionalAsync(false, NavigateTo.Next).ConfigureAwait(false);
-                }
+                await vm.WindowTabs.NavigateDirectionalAsync(false, NavigateTo.Next).ConfigureAwait(false);
                 return;
             }
 
@@ -353,10 +344,22 @@ public static class LabelHelper
 
         TooltipHelper.ShowTooltipMessage($"Label: {label}");
 
-        // In subfolder mode the file was just moved out of the current folder, so it no longer
-        // exists at the current index. Always advance to the next picture regardless of the
-        // AutoAdvanceAfterLabel setting, otherwise the view is left on a file that's gone.
-        await vm.WindowTabs.NavigateDirectionalAsync(false, NavigateTo.Next).ConfigureAwait(false);
+        // In subfolder mode the file was just moved out of the current folder. Remove it from the
+        // list and show the image that now occupies its position (the next image). Doing this
+        // directly avoids racing with the file watcher, which could otherwise skip an image.
+        if (!File.Exists(oldPath))
+        {
+            var iterator = tab.ImageIterator;
+            var ct = tab.GetTabCancellation();
+            if (!await iterator.RemoveFileAndShowNextAsync(oldPath, ct).ConfigureAwait(false) &&
+                iterator.Files.Count > 0)
+            {
+                // The file watcher already removed it and kept the index on the same position,
+                // which now holds the next image; load it.
+                await iterator.IterateToIndexAsync(Math.Clamp(iterator.CurrentIndex, 0, iterator.Files.Count - 1), ct)
+                    .ConfigureAwait(false);
+            }
+        }
     }
 
     private static bool IsInLabelSubfolder(string directory)
@@ -515,7 +518,7 @@ public static class LabelHelper
     /// <summary>
     /// Builds the labeled stem using the configured separator pattern.
     /// </summary>
-    private static string BuildLabeledStem(string cleanStem, string label, LabelSettings settings)
+    internal static string BuildLabeledStem(string cleanStem, string label, LabelSettings settings)
     {
         var separator = settings.LabelSeparator;
         var lowerLabel = label.ToLowerInvariant();
@@ -626,6 +629,37 @@ public static class LabelHelper
     #endregion
 
     #region Helpers
+
+    /// <summary>
+    /// Returns the file currently shown by the iterator. The tab's FileInfo can be left pointing
+    /// at a previously labeled (moved) file if navigation raced with the file watcher, so prefer
+    /// the iterator's current entry when it still exists on disk.
+    /// </summary>
+    private static FileInfo ResolveCurrentFile(TabViewModel tab)
+    {
+        var tabFile = tab.FileInfo.CurrentValue;
+        var iterator = tab.ImageIterator;
+        var files = iterator?.Files;
+        if (files is null)
+        {
+            return tabFile;
+        }
+
+        var index = iterator!.CurrentIndex;
+        if (index < 0 || index >= files.Count)
+        {
+            return tabFile;
+        }
+
+        var iteratorFile = files[index];
+        if (string.Equals(iteratorFile.FullName, tabFile.FullName, StringComparison.OrdinalIgnoreCase) ||
+            !File.Exists(iteratorFile.FullName))
+        {
+            return tabFile;
+        }
+
+        return iteratorFile;
+    }
 
     private static Task PerformRenameAsync(TabViewModel tab, string oldPath, string newPath, MainWindowViewModel vm)
     {

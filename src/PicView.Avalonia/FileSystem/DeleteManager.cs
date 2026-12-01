@@ -54,7 +54,11 @@ public static class DeleteManager
             string? videoOriginal = null;
             string? videoDeleted = null;
 
-            var companion = LabelHelper.GetExistingCompanionVideoPath(imagePath);
+            // Only touch the companion video when the move-to-deleted-folder option is enabled.
+            var moveToDeletedFolder = Settings.Labeling?.MoveToDeletedFolderOnDelete ?? false;
+            var companion = moveToDeletedFolder
+                ? LabelHelper.GetExistingCompanionVideoPath(imagePath)
+                : null;
             if (companion is not null)
             {
                 videoOriginal = companion;

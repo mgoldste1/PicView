@@ -269,9 +269,8 @@ var insertionIndex = FileSortOrder.InsertSorted(files, newFile, _stringComparer)
 
         if (wasCurrentFileDeleted)
         {
-            var isNavigatingBackwards = Settings.Navigation.IsNavigatingBackwardsWhenDeleting;
-            var targetIndex = isNavigatingBackwards ? oldIndex - 1 : oldIndex;
-            targetIndex = Math.Clamp(targetIndex, 0, files.Count - 1);
+            // The next image has shifted into the deleted file's position.
+            var targetIndex = Math.Clamp(oldIndex, 0, files.Count - 1);
             if (tab.IsFileWatcherNavigationEnabled)
             {
                 await tab.ImageIterator.IterateToIndexAsync(targetIndex, tab.GetTabCancellation());
@@ -288,6 +287,19 @@ var insertionIndex = FileSortOrder.InsertSorted(files, newFile, _stringComparer)
             if (newIndex >= 0)
             {
                 tab.ImageIterator.SetCurrentIndex(newIndex);
+            }
+            else
+            {
+                // The tracked file is no longer in this folder (e.g. it was moved to a label
+                // subfolder). Shift the index for the removed entry and keep it in range so it
+                // never points past the end of the list.
+                var currentIndex = tab.ImageIterator.CurrentIndex;
+                if (removeIndex < currentIndex)
+                {
+                    currentIndex--;
+                }
+
+                tab.ImageIterator.SetCurrentIndex(Math.Clamp(currentIndex, 0, files.Count - 1));
             }
         }
 

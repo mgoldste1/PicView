@@ -461,11 +461,6 @@ public class Navigation
     /// Determines if the file history should be saved.
     /// </summary>
     public bool IsFileHistoryEnabled { get; set; } = true;
-
-    /// <summary>
-    /// Indicates whether navigation should move backward in the sequence when an image file is deleted.
-    /// </summary>
-    public bool IsNavigatingBackwardsWhenDeleting { get; set; } = true;
 }
 
 /// <summary>
@@ -473,11 +468,6 @@ public class Navigation
 /// </summary>
 public class LabelSettings
 {
-    /// <summary>
-    /// Whether to automatically advance to the next image after applying or replacing a label.
-    /// </summary>
-    public bool AutoAdvanceAfterLabel { get; set; } = true;
-
     /// <summary>
     /// Controls behavior when labeling a file that already has a different label.
     /// </summary>
