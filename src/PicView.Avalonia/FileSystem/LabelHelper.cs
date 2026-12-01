@@ -135,8 +135,10 @@ public static class LabelHelper
                 return;
             }
 
-            await PerformRenameAsync(tab, oldPath, newPath, vm);
-            TooltipHelper.ShowTooltipMessage("Label cleared");
+            if (await PerformRenameAsync(tab, oldPath, newPath, vm))
+            {
+                TooltipHelper.ShowTooltipMessage("Label cleared");
+            }
         }
         else
         {
@@ -160,8 +162,10 @@ public static class LabelHelper
                 return;
             }
 
-            await PerformRenameAsync(tab, oldPath, newPath, vm);
-            TooltipHelper.ShowTooltipMessage("Label cleared");
+            if (await PerformRenameAsync(tab, oldPath, newPath, vm))
+            {
+                TooltipHelper.ShowTooltipMessage("Label cleared");
+            }
         }
     }
 
@@ -196,8 +200,10 @@ public static class LabelHelper
                 return;
             }
 
-            await PerformRenameAsync(tab, oldPath, newPath, vm);
-            TooltipHelper.ShowTooltipMessage($"Label '{label}' removed");
+            if (await PerformRenameAsync(tab, oldPath, newPath, vm))
+            {
+                TooltipHelper.ShowTooltipMessage($"Label '{label}' removed");
+            }
             return; // Do NOT advance when removing a label
         }
 
@@ -236,7 +242,11 @@ public static class LabelHelper
             await StoreOriginalFilenameAsync(tab.FileInfo.CurrentValue, Path.GetFileName(oldPath));
         }
 
-        await PerformRenameAsync(tab, oldPath, targetPath, vm);
+        if (!await PerformRenameAsync(tab, oldPath, targetPath, vm))
+        {
+            return;
+        }
+
         TooltipHelper.ShowTooltipMessage($"Label: {label}");
 
         // Advance to the next image
@@ -277,8 +287,10 @@ public static class LabelHelper
                 return;
             }
 
-            await PerformRenameAsync(tab, oldPath, newPath, vm);
-            TooltipHelper.ShowTooltipMessage($"Label '{label}' removed");
+            if (await PerformRenameAsync(tab, oldPath, newPath, vm))
+            {
+                TooltipHelper.ShowTooltipMessage($"Label '{label}' removed");
+            }
             return; // Do NOT advance when removing a label
         }
 
@@ -319,7 +331,10 @@ public static class LabelHelper
                 await StoreOriginalFilenameAsync(tab.FileInfo.CurrentValue, originalName);
             }
 
-            await PerformRenameAsync(tab, oldPath, targetPath, vm);
+            if (!await PerformRenameAsync(tab, oldPath, targetPath, vm))
+            {
+                return;
+            }
         }
         else
         {
@@ -339,7 +354,10 @@ public static class LabelHelper
                 await StoreOriginalFilenameAsync(tab.FileInfo.CurrentValue, originalName);
             }
 
-            await PerformRenameAsync(tab, oldPath, targetPath, vm);
+            if (!await PerformRenameAsync(tab, oldPath, targetPath, vm))
+            {
+                return;
+            }
         }
 
         TooltipHelper.ShowTooltipMessage($"Label: {label}");
@@ -635,7 +653,7 @@ public static class LabelHelper
     /// at a previously labeled (moved) file if navigation raced with the file watcher, so prefer
     /// the iterator's current entry when it still exists on disk.
     /// </summary>
-    private static FileInfo ResolveCurrentFile(TabViewModel tab)
+    internal static FileInfo ResolveCurrentFile(TabViewModel tab)
     {
         var tabFile = tab.FileInfo.CurrentValue;
         var iterator = tab.ImageIterator;
@@ -661,15 +679,27 @@ public static class LabelHelper
         return iteratorFile;
     }
 
-    private static Task PerformRenameAsync(TabViewModel tab, string oldPath, string newPath, MainWindowViewModel vm)
+    private static Task<bool> PerformRenameAsync(TabViewModel tab, string oldPath, string newPath, MainWindowViewModel vm)
     {
         try
         {
-            if (!FileHelper.RenameFile(oldPath, newPath))
+            if (!FileHelper.RenameFile(oldPath, newPath, out var error))
             {
-                TooltipHelper.ShowTooltipMessage("Rename failed");
-                return Task.CompletedTask;
+                FileLog.Error($"Label move FAILED: '{oldPath}' -> '{newPath}': {error}");
+                TooltipHelper.ShowTooltipMessage($"Label failed: {error}");
+                return Task.FromResult(false);
             }
+
+            var caseOnlyRename = string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase);
+            if (!File.Exists(newPath) || (!caseOnlyRename && File.Exists(oldPath)))
+            {
+                const string msg = "file did not move (source still present or target missing)";
+                FileLog.Error($"Label move FAILED: '{oldPath}' -> '{newPath}': {msg}");
+                TooltipHelper.ShowTooltipMessage($"Label failed: {msg}");
+                return Task.FromResult(false);
+            }
+
+            FileLog.Info($"Label move OK: '{oldPath}' -> '{newPath}'");
 
             // If the image is a video "grid" thumbnail (e.g. "1.mp4.grid.jpg"), apply the
             // same operation to the underlying video so it stays alongside its thumbnail.
@@ -677,6 +707,14 @@ public static class LabelHelper
             var oldVideoPath = GetCompanionVideoPath(oldPath, settings);
             var newVideoPath = GetCompanionVideoPath(newPath, settings);
             var videoMoved = TryRenameCompanionVideo(oldPath, newPath);
+            if (oldVideoPath is not null && File.Exists(oldVideoPath) && !videoMoved)
+            {
+                FileLog.Error($"Companion video NOT moved: '{oldVideoPath}' -> '{newVideoPath}'");
+            }
+            else if (videoMoved)
+            {
+                FileLog.Info($"Companion video moved: '{oldVideoPath}' -> '{newVideoPath}'");
+            }
 
             // Record this operation so Ctrl+Z can undo it, but only while it remains the most
             // recent action (a later label overwrites this record; a deletion clears it).
@@ -698,10 +736,11 @@ public static class LabelHelper
         catch (Exception ex)
         {
             DebugHelper.LogDebug(nameof(LabelHelper), nameof(PerformRenameAsync), ex);
-            TooltipHelper.ShowTooltipMessage($"Error: {ex.Message}");
+            TooltipHelper.ShowTooltipMessage($"Label failed: {ex.Message}");
+            return Task.FromResult(File.Exists(newPath) && !File.Exists(oldPath));
         }
 
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     /// <summary>

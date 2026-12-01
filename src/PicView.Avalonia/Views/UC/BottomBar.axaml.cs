@@ -32,6 +32,8 @@ public partial class BottomBar : UserControl, IDisposable
         RotateRightButton.Click += OnRotateRightButtonClick;
         RotateLeftButton.Click += OnRotateLeftButtonClick;
         FileMenuButton.Click += OnFileMenuButtonClick;
+        OpenLogButton.Click -= OnOpenLogButtonClick;
+        OpenLogButton.Click += OnOpenLogButtonClick;
         ZoomInButton.Click += OnZoomInButtonClick;
         ZoomOutButton.Click += OnZoomOutButtonClick;
         ResetZoomButton.Click += OnResetZoomButtonClick;
@@ -45,6 +47,45 @@ public partial class BottomBar : UserControl, IDisposable
         else if (!Settings.Theme.Dark)
         {
             ApplyLightTheme();
+        }
+    }
+
+    private static DateTime _lastLogOpen = DateTime.MinValue;
+
+    private void OnOpenLogButtonClick(object? sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        OpenLogFile();
+    }
+
+    private static void OpenLogFile()
+    {
+        var now = DateTime.UtcNow;
+        if ((now - _lastLogOpen).TotalSeconds < 2)
+        {
+            return;
+        }
+        _lastLogOpen = now;
+
+        var path = PicView.Core.DebugTools.FileLog.LogFilePath;
+        if (path is null)
+        {
+            TooltipHelper.ShowTooltipMessage("Log file unavailable");
+            return;
+        }
+
+        try
+        {
+            if (!File.Exists(path))
+            {
+                File.WriteAllText(path, string.Empty);
+            }
+
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            TooltipHelper.ShowTooltipMessage($"Could not open log: {ex.Message}");
         }
     }
 

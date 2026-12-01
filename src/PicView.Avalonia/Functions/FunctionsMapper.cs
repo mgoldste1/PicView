@@ -185,7 +185,6 @@ public class FunctionsMapper(MainWindowViewModel vm, MainWindow mainWindow) : IF
             "ChangeBackground" => ChangeBackground,
             "SideBySide" => SideBySide,
             "GalleryClick" => GalleryClick,
-            "Slideshow" => Slideshow,
             "ColorPicker" => ColorPicker,
             "Restart" => Restart,
 
@@ -766,9 +765,25 @@ public class FunctionsMapper(MainWindowViewModel vm, MainWindow mainWindow) : IF
             return;
         }
 
-        var filePath = vm.WindowTabs.ActiveTab.CurrentValue.Model.FileInfo?.FullName;
+        var activeTab = vm.WindowTabs.ActiveTab.CurrentValue;
+        var filePath = activeTab.FileInfo?.CurrentValue is null
+            ? activeTab.Model.FileInfo?.FullName
+            : LabelHelper.ResolveCurrentFile(activeTab).FullName;
 
-        // Optional mode: move the image into a "deleted" subfolder instead of recycling it.
+        // Never act on a file outside the folder being browsed (e.g. a stale path to an image
+        // that was just labeled/moved into a label subfolder).
+        var browsingDir = activeTab.ImageIterator?.CurrentDirectory;
+        if (!string.IsNullOrEmpty(filePath) && !string.IsNullOrEmpty(browsingDir) &&
+            !string.Equals(System.IO.Path.GetDirectoryName(filePath), browsingDir, StringComparison.OrdinalIgnoreCase))
+        {
+            PicView.Core.DebugTools.FileLog.Error($"Delete BLOCKED: '{filePath}' is not in browsed folder '{browsingDir}'");
+            TooltipHelper.ShowTooltipMessage("Delete skipped: image not in current folder");
+            return;
+        }
+
+        PicView.Core.DebugTools.FileLog.Info($"Delete requested: '{filePath}'");
+
+        // Optional mode
         if ((Settings.Labeling?.MoveToDeletedFolderOnDelete ?? false) && !string.IsNullOrEmpty(filePath))
         {
             var moved = DeleteManager.MoveImageToDeletedFolderAndRecord(filePath);

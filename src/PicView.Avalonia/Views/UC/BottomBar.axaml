@@ -206,6 +206,7 @@
 
             <!--  Slideshow  -->
             <MenuItem
+                IsVisible="False"
                 Command="{CompiledBinding SlideshowCommand}"
                 Header="{CompiledBinding Translation.Slideshow.Value,
                                          Mode=OneWay}"
@@ -703,6 +704,22 @@
                     IsTabStop="False"
                     ToolTip.HorizontalOffset="15"
                     ToolTip.Tip="{CompiledBinding Translation.OpenFileDialog.Value}" />
+
+                <customControls:IconButton
+                    x:Name="OpenLogButton"
+                    Width="38"
+                    Height="{CompiledBinding BottombarHeight.Value}"
+                    Background="{DynamicResource AltBackgroundColor}"
+                    BorderBrush="{DynamicResource MainBorderColor}"
+                    BorderThickness="0,0,1,0"
+                    Classes="noBorderHover"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Icon="{StaticResource FileImage}"
+                    IconHeight="17"
+                    IconWidth="17"
+                    IsTabStop="False"
+                    ToolTip.HorizontalOffset="15"
+                    ToolTip.Tip="Open log file" />
 
                 <customControls:IconButton
                     x:Name="ZoomOutButton"

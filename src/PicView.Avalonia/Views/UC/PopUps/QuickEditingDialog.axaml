@@ -183,6 +183,7 @@
                 <!--  Slideshow  -->
                 <customControls:TextIconButton
                     x:Name="SlideshowButton"
+                    IsVisible="False"
                     Width="175"
                     Height="42"
                     Margin="6,0,4,8"

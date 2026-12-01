@@ -33,6 +33,38 @@ public static class KeybindingManager
             UpdateKeybindings(keybindings);
             BackfillMissingDefaultActions(platformSpecificService);
         }
+
+        EnforceSlideshowRemoved();
+    }
+
+    /// <summary>
+    /// The slideshow feature is removed. Strips any saved "Slideshow" bindings and makes F5
+    /// always refresh the folder list, overriding older saved keybinding files.
+    /// </summary>
+    private static void EnforceSlideshowRemoved()
+    {
+        CustomShortcuts ??= new Dictionary<KeyGesture, string>();
+        var changed = false;
+
+        foreach (var key in CustomShortcuts
+                     .Where(kvp => string.Equals(kvp.Value, "Slideshow", StringComparison.OrdinalIgnoreCase))
+                     .Select(kvp => kvp.Key).ToList())
+        {
+            CustomShortcuts.Remove(key);
+            changed = true;
+        }
+
+        var f5 = new KeyGesture(Key.F5);
+        if (!string.Equals(CustomShortcuts.GetValueOrDefault(f5), "ForceRefresh", StringComparison.Ordinal))
+        {
+            CustomShortcuts[f5] = "ForceRefresh";
+            changed = true;
+        }
+
+        if (changed)
+        {
+            _ = UpdateKeyBindingsFile();
+        }
     }
 
     /// <summary>

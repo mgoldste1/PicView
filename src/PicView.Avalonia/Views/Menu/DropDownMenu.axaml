@@ -171,6 +171,7 @@
             <!--  Slideshow Carousel  -->
             <Carousel
                 x:Name="SlideshowCarousel"
+                IsVisible="False"
                 DockPanel.Dock="Top"
                 IsEnabled="{Binding MainWindows.ActiveWindow.Value.WindowTabs.ActiveTab.Value.CanNavigateForwards.Value}"
                 SelectedIndex="{Binding MainWindows.ActiveWindow.Value.TopTitlebarViewModel.DropDownMenu.SlideshowCarouselIndex.Value}">

@@ -13,8 +13,13 @@ public static partial class FileHelper
     /// <returns>
     ///     <c>true</c> if the file is successfully renamed; otherwise, <c>false</c>.
     /// </returns>
-    public static bool RenameFile(string path, string newPath)
+    public static bool RenameFile(string path, string newPath) => RenameFile(path, newPath, out _);
+
+    /// <inheritdoc cref="RenameFile(string,string)"/>
+    /// <param name="error">A user-readable error message when the rename fails; otherwise <c>null</c>.</param>
+    public static bool RenameFile(string path, string newPath, out string? error)
     {
+        error = null;
         try
         {
             // 1. Get the directory part of the new file path
@@ -34,6 +39,7 @@ public static partial class FileHelper
         catch (Exception e)
         {
             DebugHelper.LogDebug(nameof(FileHelper), nameof(RenameFile), e);
+            error = e.Message;
             return false;
         }
 

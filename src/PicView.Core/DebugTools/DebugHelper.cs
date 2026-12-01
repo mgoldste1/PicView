@@ -32,30 +32,28 @@ public static class DebugHelper
     /// }
     /// </code>
     /// </example>
-    [Conditional("DEBUG")]
     public static void LogDebug(string className, string methodName, Exception exception)
     {
+        FileLog.Error($"{className}.{methodName}", exception);
         Debug.WriteLine(
             $"\n[{DateTime.Now.ToString("T", CultureInfo.CurrentCulture)}] {className}.{methodName} exception: {exception.Message}");
         Debug.WriteLine(exception.StackTrace + Environment.NewLine);
     }
 
     /// <inheritdoc cref="LogDebug(string,string,System.Exception)"/>
-    [Conditional("DEBUG")]
     public static void LogDebug(string className, string methodName, string exceptionMessage)
     {
+        FileLog.Error($"{className}.{methodName}: {exceptionMessage}");
         Debug.WriteLine(
             $"\n[{DateTime.Now.ToString("T", CultureInfo.CurrentCulture)}] {className}.{methodName} exception: {exceptionMessage}");
     }
-    
+
     // Properly handles R3's Action<Result> overload while preserving exact method context
     public static Action<Result> LogError(string className, string methodName) => result =>
     {
-#if DEBUG
         if (result is { IsFailure: true, Exception: not null })
         {
             LogDebug(className, methodName, result.Exception);
         }
-#endif
     };
 }

@@ -11,17 +11,12 @@ public static class Slideshow
     public static bool IsRunning { get; private set; }
     
     private static Timer? _timer;
-    public static async Task StartSlideshow(MainWindowViewModel vm)
-    {
-        if (!InitiateAndStart(vm))
-        {
-            return;
-        }
-        
-        await Start(vm, TimeSpan.FromSeconds(Settings.UIProperties.SlideShowTimer).TotalMilliseconds);
-    }
+    // Slideshow feature is removed: starting a slideshow is intentionally a no-op.
+    public static Task StartSlideshow(MainWindowViewModel vm) => Task.CompletedTask;
 
-    public static async Task StartSlideshow(MainWindowViewModel vm, int milliseconds)
+    public static Task StartSlideshow(MainWindowViewModel vm, int milliseconds) => Task.CompletedTask;
+
+    private static async Task StartSlideshowCore(MainWindowViewModel vm, int milliseconds)
     {
         if (!InitiateAndStart(vm))
         {
