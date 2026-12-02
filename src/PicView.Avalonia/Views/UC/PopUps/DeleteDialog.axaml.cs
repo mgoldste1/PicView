@@ -28,19 +28,9 @@ public partial class DeleteDialog : AnimatedPopUp
             ConfirmButton.Click += async delegate
             {
                 FileSystem.DeleteManager.MoveCompanionVideoAndRecord(file, recycle);
-                var success = await core.PlatformService.DeleteFile(file, recycle);
-                if (success)
-                {
-                    var msg = recycle
-                        ? TranslationManager.Translation.SentFileToRecycleBin
-                        : TranslationManager.Translation.DeletedFile;
-                    TooltipHelper.ShowTooltipMessage(msg + Environment.NewLine + Path.GetFileName(file));
-                }
-                else if (File.Exists(file))
-                {
-                    TooltipHelper.ShowTooltipMessage(TranslationManager.Translation.UnexpectedError, true);
-                }
+                await core.PlatformService.DeleteFile(file, recycle);
                 await AnimatedClosing();
+                await FileSystem.FileManager.CompleteDeleteAsync(file, recycle);
             };
 
             Focus();

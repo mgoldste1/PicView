@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using PicView.Core.DebugTools;
 
 namespace PicView.Core.FileHandling;
@@ -34,7 +34,7 @@ public static partial class FileHelper
             }
 
             // 4. Move the file (the 'true' allows overwriting if newPath already exists)
-            File.Move(path, newPath, true);
+            MoveWithRetry(path, newPath, directoryPath);
         }
         catch (Exception e)
         {
@@ -44,6 +44,36 @@ public static partial class FileHelper
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Moves a file, retrying transient IO/access failures for ~2 seconds. A freshly created
+    /// folder or the source file can be briefly locked by antivirus, indexing or cloud sync.
+    /// </summary>
+    private static void MoveWithRetry(string path, string newPath, string? directoryPath)
+    {
+        const int maxAttempts = 10;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(path, newPath, true);
+                if (attempt > 1)
+                {
+                    FileLog.Info($"RenameFile succeeded on attempt {attempt}: '{path}' -> '{newPath}'");
+                }
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < maxAttempts && File.Exists(path))
+            {
+                FileLog.Info($"RenameFile attempt {attempt} failed ({ex.Message}); retrying: '{path}' -> '{newPath}'");
+                Thread.Sleep(200);
+                if (!string.IsNullOrEmpty(directoryPath))
+                {
+                    Directory.CreateDirectory(directoryPath);
+                }
+            }
+        }
     }
 
     [GeneratedRegex(@"\b(?:https?://|www\.)\S+\b", RegexOptions.IgnoreCase | RegexOptions.Compiled, "en-US")]

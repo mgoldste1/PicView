@@ -728,10 +728,18 @@ public static class LabelHelper
             // The file-list, gallery and current index are reconciled by FileWatcherService's
             // Renamed handler. We intentionally do NOT clear the cache / reload here: doing so
             // disposes the currently displayed bitmap and races with rendering (ObjectDisposedException).
-            var newFileInfo = new FileInfo(newPath);
-            tab.FileInfo.Value = newFileInfo;
-            tab.Model.FileInfo = newFileInfo;
-            tab.UpdateTabTitle();
+            // Only when the file stays in the same folder (rename). If it was moved into a label
+            // subfolder, pointing the model at the new path would make the current folder become
+            // that subfolder (refresh/next-folder/reload would traverse into it); the caller loads
+            // the next image in the original folder instead.
+            if (string.Equals(Path.GetDirectoryName(oldPath), Path.GetDirectoryName(newPath),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                var newFileInfo = new FileInfo(newPath);
+                tab.FileInfo.Value = newFileInfo;
+                tab.Model.FileInfo = newFileInfo;
+                tab.UpdateTabTitle();
+            }
         }
         catch (Exception ex)
         {

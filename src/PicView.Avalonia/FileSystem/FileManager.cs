@@ -39,19 +39,8 @@ public static class FileManager
                 // Move any associated video to the "deleted" folder and record for undo.
                 DeleteManager.MoveCompanionVideoAndRecord(path, recycle);
 
-                var success = await platformService.DeleteFile(path, recycle);
-
-                if (success)
-                {
-                    var msg = recycle
-                        ? TranslationManager.Translation.SentFileToRecycleBin
-                        : TranslationManager.Translation.DeletedFile;
-                    TooltipHelper.ShowTooltipMessage(msg + Environment.NewLine + Path.GetFileName(path));
-                }
-                else if (File.Exists(path))
-                {
-                    TooltipHelper.ShowTooltipMessage(TranslationManager.Translation.UnexpectedError, true);
-                }
+                await platformService.DeleteFile(path, recycle);
+                await CompleteDeleteAsync(path, recycle);
             }
         }
         catch (Exception ex)
@@ -69,6 +58,47 @@ public static class FileManager
             var deleteDialog = new DeleteDialog(prompt, path, recycle);
             mainWindow.UIHelper.GetMainView.MainPanel.Children.Add(deleteDialog);
             // Dialog handles the deletion
+        }
+    }
+
+    /// <summary>
+    /// Verifies a delete actually removed the file, reports the result, and on success removes the
+    /// file from the active tab's list and shows the image now at the same position, so the
+    /// displayed image and the iterator stay in sync (next delete targets what's on screen).
+    /// </summary>
+    public static async Task CompleteDeleteAsync(string path, bool recycle)
+    {
+        if (File.Exists(path))
+        {
+            FileLog.Error($"Delete FAILED: '{path}' still exists after delete");
+            TooltipHelper.ShowTooltipMessage("Delete failed: file still exists" + Environment.NewLine + Path.GetFileName(path), true);
+            return;
+        }
+
+        FileLog.Info($"Delete OK: '{path}' ({(recycle ? "recycle bin" : "permanent")})");
+        var msg = recycle
+            ? TranslationManager.Translation.SentFileToRecycleBin
+            : TranslationManager.Translation.DeletedFile;
+        TooltipHelper.ShowTooltipMessage(msg + Environment.NewLine + Path.GetFileName(path));
+
+        if (Application.Current?.DataContext is not CoreViewModel core)
+        {
+            return;
+        }
+
+        var tab = core.MainWindows.ActiveWindow.CurrentValue?.WindowTabs.ActiveTab.CurrentValue;
+        if (tab?.ImageIterator is not { } iterator)
+        {
+            return;
+        }
+
+        var ct = tab.GetTabCancellation();
+        if (!await iterator.RemoveFileAndShowNextAsync(path, ct).ConfigureAwait(false) && iterator.Files.Count > 0)
+        {
+            // The file watcher already removed it; load whatever now occupies the current position.
+            FileLog.Info($"Delete: '{path}' already gone from list; reloading index {iterator.CurrentIndex}");
+            await iterator.IterateToIndexAsync(Math.Clamp(iterator.CurrentIndex, 0, iterator.Files.Count - 1), ct)
+                .ConfigureAwait(false);
         }
     }
 

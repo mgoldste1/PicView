@@ -14,7 +14,7 @@ public static class WinFileHelper
         {
             var recycleOption = moveToRecycleBin ? RecycleOption.SendToRecycleBin : RecycleOption.DeletePermanently;
             FileSystem.DeleteFile(filePath, UIOption.AllDialogs, recycleOption);
-            return File.Exists(filePath);
+            return !File.Exists(filePath);
         }
         catch (Exception e)
         {
